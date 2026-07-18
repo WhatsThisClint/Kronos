@@ -9,10 +9,16 @@ from flask_cors import CORS
 import sys
 import warnings
 import datetime
+from pathlib import Path
+from flask import send_from_directory
 warnings.filterwarnings('ignore')
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_ROOT = PROJECT_ROOT / 'data'
+MARKET_RUNS_ROOT = PROJECT_ROOT / 'market_runs'
+
 # Add project root directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(str(PROJECT_ROOT))
 
 try:
     from model import Kronos, KronosTokenizer, KronosPredictor
@@ -22,7 +28,17 @@ except ImportError:
     print("Warning: Kronos model cannot be imported, will use simulated data for demonstration")
 
 app = Flask(__name__)
-CORS(app)
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": [
+                "http://127.0.0.1:7070",
+                "http://localhost:7070",
+            ]
+        }
+    },
+)
 
 # Global variables to store models
 tokenizer = None
@@ -59,17 +75,16 @@ AVAILABLE_MODELS = {
 
 def load_data_files():
     """Scan data directory and return available data files"""
-    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
     data_files = []
     
-    if os.path.exists(data_dir):
-        for file in os.listdir(data_dir):
+    if DATA_ROOT.exists():
+        for file in os.listdir(DATA_ROOT):
             if file.endswith(('.csv', '.feather')):
-                file_path = os.path.join(data_dir, file)
+                file_path = DATA_ROOT / file
                 file_size = os.path.getsize(file_path)
                 data_files.append({
                     'name': file,
-                    'path': file_path,
+                    'path': file,
                     'size': f"{file_size / 1024:.1f} KB" if file_size < 1024*1024 else f"{file_size / (1024*1024):.1f} MB"
                 })
     
@@ -78,10 +93,17 @@ def load_data_files():
 def load_data_file(file_path):
     """Load data file"""
     try:
-        if file_path.endswith('.csv'):
-            df = pd.read_csv(file_path)
-        elif file_path.endswith('.feather'):
-            df = pd.read_feather(file_path)
+        requested = Path(file_path)
+        candidate = requested if requested.is_absolute() else DATA_ROOT / requested
+        candidate = candidate.resolve(strict=True)
+        try:
+            candidate.relative_to(DATA_ROOT.resolve())
+        except ValueError:
+            return None, "Data path is outside the allowed data directory"
+        if candidate.suffix.lower() == '.csv':
+            df = pd.read_csv(candidate)
+        elif candidate.suffix.lower() == '.feather':
+            df = pd.read_feather(candidate)
         else:
             return None, "Unsupported file format"
         
@@ -331,6 +353,169 @@ def create_prediction_chart(df, pred_df, lookback, pred_len, actual_df=None, his
 def index():
     """Home page"""
     return render_template('index.html')
+
+@app.route('/market-tests')
+def market_tests():
+    """Discover nested manifests and expose only outputs that actually exist."""
+    return render_template('market_tests.html', runs=discover_market_runs())
+
+
+def _flatten_output_values(value):
+    if isinstance(value, str):
+        if value:
+            yield value
+    elif isinstance(value, dict):
+        for nested in value.values():
+            yield from _flatten_output_values(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            yield from _flatten_output_values(nested)
+
+
+def _resolve_manifest_output(run_dir, value):
+    candidate = Path(value)
+    if candidate.is_absolute():
+        resolved = candidate.resolve()
+    elif candidate.parts and candidate.parts[0] == 'market_runs':
+        resolved = (PROJECT_ROOT / candidate).resolve()
+    else:
+        resolved = (run_dir / candidate).resolve()
+    try:
+        resolved.relative_to(run_dir.resolve())
+    except ValueError:
+        return None
+    return resolved
+
+
+def _declared_outputs(manifest_path, manifest):
+    run_dir = manifest_path.parent
+    results = []
+    for value in _flatten_output_values(manifest.get('outputs', {})):
+        path = _resolve_manifest_output(run_dir, value)
+        results.append({
+            'name': value,
+            'path': path,
+            'exists': bool(path and path.is_file()),
+        })
+    return results
+
+
+def discover_market_runs(limit=500):
+    if not MARKET_RUNS_ROOT.exists():
+        return []
+    cards = []
+    manifest_paths = sorted(
+        MARKET_RUNS_ROOT.rglob('manifest.json'),
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    )
+    for manifest_path in manifest_paths[:limit]:
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+            declared = _declared_outputs(manifest_path, manifest)
+            existing = [item for item in declared if item['exists']]
+            missing = [item['name'] for item in declared if not item['exists']]
+            preferred = next(
+                (
+                    item['path'] for item in existing
+                    if item['path'].suffix.lower() == '.html'
+                ),
+                None,
+            )
+            if preferred is None:
+                preferred = next(
+                    (
+                        item['path'] for item in existing
+                        if item['path'].name == 'run_summary.json'
+                    ),
+                    None,
+                )
+            relative_manifest = manifest_path.relative_to(MARKET_RUNS_ROOT).as_posix()
+            decision = manifest.get('decision', {})
+            status = decision.get('status') or manifest.get('decision_status') or manifest.get('state') or 'LEGACY'
+            invalidation_path = manifest_path.parent / 'invalidation.json'
+            invalidation = {}
+            if invalidation_path.is_file():
+                invalidation = json.loads(invalidation_path.read_text(encoding='utf-8'))
+                status = invalidation.get('status', 'FAIL')
+            coverage = manifest.get('coverage', {})
+            metrics = manifest.get('metrics', {})
+            if not metrics and isinstance(manifest.get('summary'), dict):
+                metrics = manifest['summary']
+            model = manifest.get('model', '')
+            if isinstance(model, dict):
+                model = model.get('name', '')
+            cards.append({
+                'run_id': manifest.get('run_id') or manifest_path.parent.name,
+                'path': str(manifest_path.parent.relative_to(MARKET_RUNS_ROOT)),
+                'created_at': manifest.get('created_at', ''),
+                'strategy_type': manifest.get('strategy_type', manifest.get('provider', 'legacy')),
+                'status': status,
+                'evidence_status': decision.get('evidence_status', ''),
+                'research_only': manifest.get('research_only', True),
+                'model': model,
+                'coverage_ratio': coverage.get('ratio', ''),
+                'closed_trades': metrics.get('closed_trades', ''),
+                'net_pnl_rupees': metrics.get('net_pnl_rupees', ''),
+                'max_drawdown_rupees': metrics.get('max_drawdown_rupees', ''),
+                'max_drawdown_pct': metrics.get('max_drawdown_pct', metrics.get('max_realized_drawdown_pct', '')),
+                'outputs_present': len(existing),
+                'outputs_declared': len(declared),
+                'missing_outputs': missing,
+                'error': invalidation.get('reason', ''),
+                'manifest_url': f'/market-tests/artifact/{relative_manifest}',
+                'report_url': (
+                    f"/market-tests/artifact/{preferred.relative_to(MARKET_RUNS_ROOT).as_posix()}"
+                    if preferred else ''
+                ),
+            })
+        except Exception as exc:
+            cards.append({
+                'run_id': manifest_path.parent.name,
+                'path': str(manifest_path.parent),
+                'status': 'INVALID',
+                'evidence_status': 'FAIL',
+                'research_only': True,
+                'missing_outputs': [],
+                'manifest_url': '',
+                'report_url': '',
+                'error': f'{type(exc).__name__}: {exc}',
+            })
+    return cards
+
+
+def _artifact_is_declared(path):
+    if path.name in {'manifest.json', 'invalidation.json'}:
+        return True
+    for parent in path.parents:
+        if parent == MARKET_RUNS_ROOT.parent:
+            break
+        manifest_path = parent / 'manifest.json'
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            return False
+        return any(
+            item['exists'] and item['path'] == path
+            for item in _declared_outputs(manifest_path, manifest)
+        )
+    return False
+
+
+@app.route('/market-tests/artifact/<path:artifact_path>')
+def market_test_artifact(artifact_path):
+    """Serve a manifest-declared artifact contained by market_runs."""
+    root = MARKET_RUNS_ROOT.resolve()
+    candidate = (root / artifact_path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return jsonify({'error': 'Invalid artifact path'}), 400
+    if not candidate.is_file() or not _artifact_is_declared(candidate):
+        return jsonify({'error': 'Artifact is missing or not declared by its manifest'}), 404
+    return send_from_directory(root, candidate.relative_to(root).as_posix())
 
 @app.route('/api/data-files')
 def get_data_files():
@@ -705,4 +890,4 @@ if __name__ == '__main__':
     else:
         print("Tip: Will use simulated data for demonstration")
     
-    app.run(debug=True, host='0.0.0.0', port=7070)
+    app.run(debug=False, host='127.0.0.1', port=7070)

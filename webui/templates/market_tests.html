@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronos Research Runs</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f8; color: #17202a; }
+        header { background: #111827; color: white; padding: 24px 32px; }
+        header h1 { margin: 0 0 6px; }
+        header p { margin: 0; color: #cbd5e1; }
+        main { max-width: 1240px; margin: 0 auto; padding: 24px 32px; }
+        .notice { background: #fff7ed; border: 1px solid #fdba74; padding: 14px; border-radius: 8px; margin-bottom: 20px; }
+        .nav { margin-bottom: 18px; }
+        .nav a, .button { color: #1d4ed8; font-weight: 650; text-decoration: none; }
+        .run { background: white; border: 1px solid #d7dde5; border-radius: 9px; padding: 18px; margin-bottom: 15px; }
+        .run-head { display: flex; justify-content: space-between; gap: 16px; align-items: start; margin-bottom: 12px; }
+        .run h2 { font-size: 18px; margin: 0 0 5px; overflow-wrap: anywhere; }
+        .path { color: #64748b; font-size: 12px; overflow-wrap: anywhere; }
+        .status { display: inline-block; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 750; white-space: nowrap; }
+        .status-PASS, .status-completed { color: #166534; background: #dcfce7; }
+        .status-FAIL, .status-failed, .status-INVALID { color: #991b1b; background: #fee2e2; }
+        .status-INSUFFICIENT, .status-partial { color: #854d0e; background: #fef9c3; }
+        .status-INVALIDATED_RESEARCH_ONLY { color: #9a3412; background: #ffedd5; }
+        .status-LEGACY, .status-running { color: #334155; background: #e2e8f0; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; }
+        .field { background: #f1f5f9; border-radius: 6px; padding: 9px 11px; min-height: 57px; }
+        .field span { display: block; color: #64748b; font-size: 11px; margin-bottom: 4px; }
+        .field strong { font-size: 13px; overflow-wrap: anywhere; }
+        .actions { margin-top: 13px; }
+        .button { display: inline-block; border: 1px solid #93c5fd; border-radius: 6px; padding: 8px 11px; margin-right: 7px; }
+        .warning { color: #9a3412; font-size: 12px; margin: 10px 0 0; }
+        .empty { background: white; border: 1px dashed #94a3b8; border-radius: 8px; padding: 28px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Kronos Research Runs</h1>
+        <p>Manifest-backed evidence, coverage, metrics, and decision status.</p>
+    </header>
+    <main>
+        <div class="nav"><a href="/">Back to Kronos UI</a></div>
+        <div class="notice">
+            <strong>Research only.</strong> This page cannot place orders. A positive simulated P&amp;L is not a live-trading approval.
+            The canonical pipeline status is the decision record.
+        </div>
+
+        {% if runs %}
+            {% for run in runs %}
+                <section class="run">
+                    <div class="run-head">
+                        <div>
+                            <h2>{{ run.run_id }}</h2>
+                            <div class="path">{{ run.path }}</div>
+                        </div>
+                        <span class="status status-{{ run.status }}">{{ run.status }}</span>
+                    </div>
+                    <div class="grid">
+                        <div class="field"><span>Created</span><strong>{{ run.created_at or "-" }}</strong></div>
+                        <div class="field"><span>Type</span><strong>{{ run.strategy_type or "-" }}</strong></div>
+                        <div class="field"><span>Evidence</span><strong>{{ run.evidence_status or "-" }}</strong></div>
+                        <div class="field"><span>Model</span><strong>{{ run.model or "-" }}</strong></div>
+                        <div class="field"><span>Coverage</span><strong>{{ run.coverage_ratio if run.coverage_ratio != "" else "-" }}</strong></div>
+                        <div class="field"><span>Closed trades</span><strong>{{ run.closed_trades if run.closed_trades != "" else "-" }}</strong></div>
+                        <div class="field"><span>Net P&amp;L</span><strong>{{ run.net_pnl_rupees if run.net_pnl_rupees != "" else "-" }}</strong></div>
+                        <div class="field"><span>Max drawdown</span><strong>{% if run.max_drawdown_pct != "" %}{{ run.max_drawdown_pct }}%{% elif run.max_drawdown_rupees != "" %}₹{{ run.max_drawdown_rupees }}{% else %}-{% endif %}</strong></div>
+                        <div class="field"><span>Outputs</span><strong>{{ run.outputs_present or 0 }}/{{ run.outputs_declared or 0 }} present</strong></div>
+                    </div>
+                    <div class="actions">
+                        {% if run.report_url %}<a class="button" href="{{ run.report_url }}" target="_blank" rel="noreferrer">Open report/summary</a>{% endif %}
+                        {% if run.manifest_url %}<a class="button" href="{{ run.manifest_url }}" target="_blank" rel="noreferrer">Open manifest</a>{% endif %}
+                    </div>
+                    {% if run.missing_outputs %}<p class="warning">Missing declared outputs: {{ run.missing_outputs | join(", ") }}</p>{% endif %}
+                    {% if run.error %}<p class="warning">{{ run.error }}</p>{% endif %}
+                </section>
+            {% endfor %}
+        {% else %}
+            <section class="empty">
+                <h2>No manifest-backed runs found</h2>
+                <p>Run <code>python -m market_tests.strategy_pipeline --dry-run ...</code> first, then execute it without <code>--dry-run</code>.</p>
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>

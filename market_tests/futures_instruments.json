@@ -1,0 +1,57 @@
+{
+  "notes": "Current active NFO futures discovered through Kite MCP search on 2026-06-05. Instrument tokens expire/change by contract, so refresh before true Kite historical runs.",
+  "contracts": {
+    "NIFTY": {
+      "id": "NFO:NIFTY26JUNFUT",
+      "instrument_token": 15956226,
+      "tradingsymbol": "NIFTY26JUNFUT",
+      "name": "NIFTY",
+      "exchange": "NFO",
+      "segment": "NFO-FUT",
+      "instrument_type": "FUT",
+      "expiry_date": "2026-06-30",
+      "lot_size": 65,
+      "tick_size": 0.1,
+      "yfinance_proxy": "^NSEI"
+    },
+    "BANKNIFTY": {
+      "id": "NFO:BANKNIFTY26JUNFUT",
+      "instrument_token": 15955458,
+      "tradingsymbol": "BANKNIFTY26JUNFUT",
+      "name": "BANKNIFTY",
+      "exchange": "NFO",
+      "segment": "NFO-FUT",
+      "instrument_type": "FUT",
+      "expiry_date": "2026-06-30",
+      "lot_size": 30,
+      "tick_size": 0.2,
+      "yfinance_proxy": "^NSEBANK"
+    },
+    "FINNIFTY": {
+      "id": "NFO:FINNIFTY26JUNFUT",
+      "instrument_token": 15955714,
+      "tradingsymbol": "FINNIFTY26JUNFUT",
+      "name": "FINNIFTY",
+      "exchange": "NFO",
+      "segment": "NFO-FUT",
+      "instrument_type": "FUT",
+      "expiry_date": "2026-06-30",
+      "lot_size": 60,
+      "tick_size": 0.1,
+      "yfinance_proxy": ""
+    },
+    "MIDCPNIFTY": {
+      "id": "NFO:MIDCPNIFTY26JUNFUT",
+      "instrument_token": 15955970,
+      "tradingsymbol": "MIDCPNIFTY26JUNFUT",
+      "name": "MIDCPNIFTY",
+      "exchange": "NFO",
+      "segment": "NFO-FUT",
+      "instrument_type": "FUT",
+      "expiry_date": "2026-06-30",
+      "lot_size": 120,
+      "tick_size": 0.05,
+      "yfinance_proxy": ""
+    }
+  }
+}

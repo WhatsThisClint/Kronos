@@ -29,6 +29,7 @@ MANIFEST
 
 # VS Code
 .vscode/
+.serena/
 
 # macOS
 .DS_Store
@@ -58,6 +59,8 @@ Desktop.ini
 # Logs
 *.log
 logs/
+market_runs/
+market_data/instrument_masters/
 
 # Environment
 .env

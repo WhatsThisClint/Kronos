@@ -1,0 +1,17 @@
+{
+  "notes": "Instrument tokens verified through the Kite MCP on 2026-06-05. Local Python scripts cannot call the Codex MCP session directly, so these are stored for broker/API wiring later.",
+  "instruments": {
+    "nifty50": {
+      "kite_symbol": "NSE:NIFTY 50",
+      "instrument_token": 256265,
+      "yfinance_symbol": "^NSEI",
+      "display_name": "NIFTY 50"
+    },
+    "banknifty": {
+      "kite_symbol": "NSE:NIFTY BANK",
+      "instrument_token": 260105,
+      "yfinance_symbol": "^NSEBANK",
+      "display_name": "BANKNIFTY"
+    }
+  }
+}

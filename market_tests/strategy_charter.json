@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "charter_id": "kronos-causal-stock-research-v1",
+  "frozen_at": "2026-07-18",
+  "objective": "Test whether Kronos adds net, causal, executable research edge over simple stock baselines.",
+  "scope": {
+    "asset_class": "NSE cash equities",
+    "data_source": "yfinance",
+    "source_grade": "screen_grade",
+    "research_only": true,
+    "live_orders_allowed": false
+  },
+  "universe_as_of": "2026-07-18",
+  "universe_history_policy": "This static liquid universe is acceptable only for the 2026-07-13 through 2026-07-17 replay. Longer research must provide point-in-time membership to avoid survivorship and reconstitution bias.",
+  "symbols": [
+    "RELIANCE.NS",
+    "HDFCBANK.NS",
+    "ICICIBANK.NS",
+    "INFY.NS",
+    "TCS.NS",
+    "BHARTIARTL.NS",
+    "SBIN.NS",
+    "LT.NS",
+    "AXISBANK.NS",
+    "KOTAKBANK.NS",
+    "ITC.NS",
+    "HINDUNILVR.NS",
+    "BAJFINANCE.NS",
+    "MARUTI.NS",
+    "SUNPHARMA.NS",
+    "TITAN.NS",
+    "ULTRACEMCO.NS",
+    "NTPC.NS",
+    "POWERGRID.NS",
+    "ONGC.NS",
+    "M&M.NS",
+    "TMPV.NS",
+    "TMCV.NS",
+    "ADANIENT.NS",
+    "ADANIPORTS.NS",
+    "COALINDIA.NS",
+    "JSWSTEEL.NS",
+    "TATASTEEL.NS",
+    "WIPRO.NS",
+    "TECHM.NS",
+    "HCLTECH.NS",
+    "GRASIM.NS",
+    "ASIANPAINT.NS",
+    "BAJAJFINSV.NS",
+    "NESTLEIND.NS",
+    "HINDALCO.NS",
+    "CIPLA.NS",
+    "DRREDDY.NS",
+    "EICHERMOT.NS",
+    "HEROMOTOCO.NS",
+    "APOLLOHOSP.NS"
+  ],
+  "benchmark_symbol": "^NSEI",
+  "snapshot": {
+    "interval": "5m",
+    "minimum_symbol_coverage": 1.0,
+    "minimum_common_sessions": 30,
+    "warmup_calendar_days": 54,
+    "immutable": true,
+    "sha256_required": true
+  },
+  "evaluation_window": {
+    "start_date": "2026-07-13",
+    "end_date": "2026-07-17",
+    "trading_sessions": 5
+  },
+  "strategy": {
+    "candidate_count": 5,
+    "candidate_score_mode": "openbb",
+    "candidate_score_days": 5,
+    "use_inplay_selector": true,
+    "inplay_cutoff_time": "09:45",
+    "inplay_top_per_day": 5,
+    "inplay_min_score": 3.0,
+    "require_inplay_direction_alignment": true,
+    "intervals": [
+      "60m"
+    ],
+    "out_of_scope_exploratory_intervals": [
+      "5m",
+      "10m",
+      "15m"
+    ],
+    "signal_times": [
+      "10:30",
+      "13:30"
+    ],
+    "lookback": 120,
+    "min_edge_pct": 0.15,
+    "stop_mode": "atr",
+    "atr_window": 14,
+    "atr_stop_multiplier": 1.0,
+    "atr_target_multiplier": 2.0,
+    "require_best_ma": true
+  },
+  "costs": {
+    "engine_round_trip_cost_bps": 0.0,
+    "modeled_cost_multipliers": [
+      1.0,
+      1.5,
+      2.0
+    ],
+    "note": "The signal engine is cost-neutral. execution_accounting is the sole pipeline net-cost layer and applies configurable statutory charges, brokerage, tick rounding, spread/slippage, and cost stress. Results remain research estimates until reconciled to broker contract notes and fills."
+  },
+  "portfolio": {
+    "starting_cash": 10000.0,
+    "max_concurrent_positions": 1,
+    "max_allocation_pct": 100.0,
+    "slippage_bps_per_side": 1.0,
+    "risk_per_trade_pct": 1.0,
+    "stop_gap_stress_bps": 10.0,
+    "daily_loss_limit_pct": 2.0,
+    "weekly_loss_limit_pct": 5.0,
+    "max_drawdown_stop_pct": 10.0,
+    "charge_schedule_effective_from": "2026-04-01"
+  },
+  "validation": {
+    "minimum_closed_trades": 100,
+    "minimum_sessions": 60,
+    "minimum_independent_decisions": 100,
+    "decision_count_definition": "Accepted max-concurrency-one executions. This is an exposure-overlap control, not proof of statistical independence; inference remains day-blocked.",
+    "minimum_months": 3,
+    "minimum_positive_month_rate_pct": 70.0,
+    "minimum_deflated_sharpe_probability": 0.95,
+    "maximum_probability_backtest_overfitting": 0.2,
+    "maximum_single_trade_concentration_pct": 25.0,
+    "maximum_drawdown_pct": 10.0,
+    "require_positive_two_x_cost_expectancy_ci": true,
+    "require_positive_kronos_baseline_uplift": true,
+    "known_minimum_total_trials": 2295,
+    "total_trials_complete": false,
+    "total_trials_note": "Conservative known lower bound: 1620 futures-sweep configurations plus 675 stability-sweep configurations. Prior manual variants make the true selection count higher and currently unknown.",
+    "untouched_test_used_for_selection": false,
+    "required_baselines": [
+      "matched_flat",
+      "matched_always_short",
+      "matched_random_direction",
+      "matched_recent_momentum",
+      "kronos_signal"
+    ],
+    "promotion_requires_broker_grade_data": true,
+    "allowed_statuses": [
+      "PASS",
+      "FAIL",
+      "INSUFFICIENT",
+      "INVALIDATED_RESEARCH_ONLY"
+    ]
+  }
+}

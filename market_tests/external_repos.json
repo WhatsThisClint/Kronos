@@ -1,0 +1,59 @@
+[
+  {
+    "slug": "kronos-upstream",
+    "repo": "shiyu-coder/Kronos",
+    "url": "https://github.com/shiyu-coder/Kronos",
+    "status": "upstream_reference",
+    "review_cadence": "weekly",
+    "learning_focus": [
+      "model releases",
+      "inference examples",
+      "data preparation",
+      "GPU/runtime changes"
+    ],
+    "clean_room_rule": "Upstream Kronos is the base project; local changes should still be reviewed before merging."
+  },
+  {
+    "slug": "openbb",
+    "repo": "OpenBB-finance/OpenBB",
+    "url": "https://github.com/OpenBB-finance/OpenBB",
+    "status": "clean_room_reference",
+    "review_cadence": "weekly",
+    "learning_focus": [
+      "market data connectors",
+      "stock screening factors",
+      "equity research data model",
+      "technical and fundamental analysis surfaces"
+    ],
+    "clean_room_rule": "Use public concepts and documentation patterns only; do not copy implementation code into Kronos."
+  },
+  {
+    "slug": "openalice",
+    "repo": "TraderAlice/OpenAlice",
+    "url": "https://github.com/TraderAlice/OpenAlice",
+    "status": "clean_room_reference",
+    "review_cadence": "weekly",
+    "learning_focus": [
+      "agent workflow separation",
+      "technical indicator formula ideas",
+      "risk and position management concepts",
+      "market research tool routing"
+    ],
+    "clean_room_rule": "Use as inspiration only; keep Kronos implementations independent and paper/backtest-only."
+  },
+  {
+    "slug": "finceptterminal",
+    "repo": "Fincept-Corporation/FinceptTerminal",
+    "url": "https://github.com/Fincept-Corporation/FinceptTerminal",
+    "status": "observe_only_no_code_copy",
+    "review_cadence": "weekly",
+    "learning_focus": [
+      "indicator catalog",
+      "backtest rule structure",
+      "paper-trading ledger ideas",
+      "broker safety boundaries",
+      "news and sentiment inputs"
+    ],
+    "clean_room_rule": "Do not copy code, schemas, UI conventions, broker logic, or workflows. Treat as a high-risk license reference and build independent equivalents only."
+  }
+]
